@@ -44,11 +44,13 @@ model = VisionTransformer(EMBED_DIM, PATCH_SIZE, NUM_PATCHES, ATTENTION_HEADS,
                           TRANSFORMER_LAYERS, MLP_NODES,NUM_CLASSES
                           ).to(device)
 optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
-criterion = nn.CrossEntropyLoss()
+criterion = nn.CrossEntropyLoss().to(device)
+print(device)
 
 #%%
 # Train ViT
-for i in range(EPOCHS):
+best_val_accuracy = 0.0
+for epoch in range(EPOCHS):
     train_loss = 0.0
     total_images = 0
     correct_images = 0
@@ -63,10 +65,52 @@ for i in range(EPOCHS):
         loss.backward()
         optimizer.step()
         
+        train_loss += loss.item() * images.size(0)
+        
         predictions = torch.argmax(outputs, dim=1)
         correct_predictions = (predictions == labels).sum().item()
         correct_images +=correct_predictions
         total_images+= predictions.size(0)
+    
+    train_loss /= total_images
+    train_accuracy = correct_images/total_images*100
+    print(f"Epoch [{epoch+1}/{EPOCHS}]")
+    print(f"Training loss of ViT = {train_loss}")    
+    print(f"Training Accuracy of ViT = {train_accuracy}")
+    
+    # ---------------Model Evaluation-------------
+    
+    model.eval() 
+    
+    val_loss = 0.0
+    total_images = 0
+    correct_images = 0
+    val_accuracy = 0
+    
+    with torch.no_grad():
+        for images, labels in val_loader:
+            images, labels = images.to(device), labels.to(device)
+            outputs = model(images)
+            
+            predictions = torch.argmax(outputs, dim=1)
+            correct_predictions = (predictions == labels).sum().item()
+            correct_images +=correct_predictions
+            total_images+= predictions.size(0)
+    
+    val_accuracy = correct_images/total_images*100
+    print(f"validation Accuracy of ViT = {val_accuracy}")
+    
+    if val_accuracy > best_val_accuracy:
         
-    print(f"Accuracy of ViT = {correct_images/total_images*100}")
+         best_val_accuracy = val_accuracy
+         
+         torch.save({
+            "epoch": epoch + 1,
+            "model_state_dict": model.state_dict(),
+            "optimizer_state_dict": optimizer.state_dict(),
+            "val_accuracy": val_accuracy,
+        }, "best_vit_mnist.pth")
+
+print(f"Best Validation Accuracy: {best_val_accuracy:.2f}%")
+# %%
 # %%
