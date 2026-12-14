@@ -40,4 +40,4 @@ Two plots are saved in `figures/`: random training images of every class, and th
 | `models/patch_embedding.py` | Splits an image into patches and embeds them |
 | `models/encoder.py` | Transformer encoder block |
 | `models/mlp_head.py` | Classification head |
-| `export_embeddings.py` | Creates an interactive embedding explorer (MNIST models only) |
+| `export_embeddings.py` | Creates an interactive embedding explorer (MNIST and CIFAR-10 models) |
