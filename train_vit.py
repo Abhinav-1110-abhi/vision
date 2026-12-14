@@ -43,6 +43,9 @@ parser.add_argument("--lr", type=float, default=1e-4, help="peak learning rate")
 parser.add_argument("--weight-decay", type=float, default=0.05, help="AdamW weight decay")
 parser.add_argument("--warmup-fraction", type=float, default=0.1,
                     help="share of the training steps used for warmup")
+parser.add_argument("--patience", type=int, default=10,
+                    help="stop after this many epochs in a row without a better "
+                         "validation accuracy; 0 turns early stopping off")
 parser.add_argument("--seed", type=int, default=42,
                     help="seed for the starting weights and batch order")
 parser.add_argument("--checkpoint", default=None,
@@ -57,6 +60,8 @@ args = parser.parse_args([] if in_notebook else None)
 
 if not 0 <= args.warmup_fraction < 1:
     parser.error("--warmup-fraction must be at least 0 and less than 1")
+if args.patience < 0:
+    parser.error("--patience must be 0 or more")
 if args.embed_dim % args.heads != 0:
     parser.error("--embed-dim must be divisible by --heads")
 if args.checkpoint is None:
@@ -73,7 +78,7 @@ print(args)
 # Transformation of PIL images to tensors
 transform = transforms.Compose([transforms.ToTensor()])
 
-# Load data
+# Load data, split training data for training and validation
 dataset_class = getattr(torchvision.datasets, args.dataset) # e.g. torchvision.datasets.CIFAR10
 train_dataset = dataset_class(root=args.data_root, train=True,
                               download=True, transform=transform)
@@ -94,7 +99,7 @@ train_dataset, val_dataset = dataloader.random_split(
     train_dataset, [len(train_dataset) - args.val_size, args.val_size],
     generator=torch.Generator().manual_seed(42))
 
-# Normalization: calculate the mean and standard deviation of each colour channel,
+# Normalization: calculate the mean and standard deviation of each colour channel, let say you have RGB image then mean, std has 3 values each per one channel
 # using only the training images (not validation or testing)
 pixels = torch.as_tensor(train_dataset.dataset.data[train_dataset.indices])
 pixels = pixels.reshape(-1, IN_CHANNELS) / 255  # one row per pixel, values from 0 to 1
@@ -157,6 +162,7 @@ print(device)
 #%%
 # Train ViT
 best_val_accuracy = 0.0
+epochs_without_improvement = 0
 for epoch in range(args.epochs):
     train_loss, train_accuracy = train_one_epoch(model, train_loader, criterion,
                                                  optimizer, scheduler, device)
@@ -173,7 +179,8 @@ for epoch in range(args.epochs):
     if val_accuracy > best_val_accuracy:
         
          best_val_accuracy = val_accuracy
-         
+         epochs_without_improvement = 0
+
          torch.save({
             "epoch": epoch + 1,
             "model_state_dict": model.state_dict(),
@@ -183,6 +190,12 @@ for epoch in range(args.epochs):
             "mean": MEAN, # new images must be normalized the same way
             "std": STD,
         }, args.checkpoint)
+    else:
+        epochs_without_improvement += 1
+        # Early stopping (patience 0 = off)
+        if args.patience > 0 and epochs_without_improvement >= args.patience:
+            print(f"Early stopping: no improvement for {args.patience} epochs")
+            break
 
 print(f"Best Validation Accuracy: {best_val_accuracy:.2f}%")
 # %%
