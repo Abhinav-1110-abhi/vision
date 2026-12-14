@@ -1,16 +1,16 @@
 import torch
 import torch.nn as nn
 
-from patch_embedding import PatchEmbedding
-from encoder import TransformerEncoder
-from FNN import MLP_Head
+from .patch_embedding import PatchEmbedding
+from .encoder import TransformerEncoder
+from .mlp_head import MLP_Head
 
 
 class VisionTransformer(nn.Module):
     def __init__(self, EMBED_DIM, PATCH_SIZE, NUM_PATCHES, ATTENTION_HEADS, 
-                 TRANSFORMER_LAYERS, MLP_NODES, NUM_CLASSES):
+                 TRANSFORMER_LAYERS, MLP_NODES, NUM_CLASSES, IN_CHANNELS=1):
         super().__init__()
-        self.patch_embedding = PatchEmbedding(EMBED_DIM, PATCH_SIZE)
+        self.patch_embedding = PatchEmbedding(EMBED_DIM, PATCH_SIZE, IN_CHANNELS)
         self.cls_token = nn.Parameter(torch.randn(1, 1, EMBED_DIM))
         self.position_embedding = nn.Parameter(torch.randn(1, NUM_PATCHES+1, 
                                                            EMBED_DIM))

@@ -3,9 +3,9 @@
 import torch.nn as nn
 
 class PatchEmbedding(nn.Module):
-    def __init__(self, EMBED_DIM, PATCH_SIZE):
+    def __init__(self, EMBED_DIM, PATCH_SIZE, IN_CHANNELS=1):
         super().__init__()
-        self.patch_embed = nn.Conv2d(in_channels=1, # MNIST images are grayscale
+        self.patch_embed = nn.Conv2d(in_channels=IN_CHANNELS, # 1 for grayscale (MNIST), 3 for RGB (CIFAR-10)
                                      out_channels=EMBED_DIM, 
                                      kernel_size=PATCH_SIZE, 
                                      stride=PATCH_SIZE)

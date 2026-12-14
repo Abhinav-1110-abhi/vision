@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+
+# Downloaded datasets and trained models (too large for git)
+data/
+checkpoints/
+figures/
+*.pth
